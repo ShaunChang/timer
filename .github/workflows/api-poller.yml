@@ -1,12 +1,9 @@
-name: API Poller
+name: API Poller - Every 3 Minutes
 
 on:
   schedule:
-    # 每天北京时间 08:00 运行（UTC 00:00）
-    - cron: '0 0 * * *'
-    
-    # 可选：添加其他触发时间
-    # - cron: '0 12 * * *'  # UTC 12:00（北京时间 20:00）
+    # 北京时间12:30开始，每3分钟执行一次（UTC时间04:30开始）
+    - cron: '30/3 4 * * *'  # 重点：使用UTC时间（北京时间12:30 = UTC 04:30）
   
   # 允许手动触发
   workflow_dispatch:
@@ -17,34 +14,24 @@ jobs:
     steps:
       - name: Access API
         run: |
-          # 基本 GET 请求
+          # 使用curl访问API（替换为你的真实API地址）
           curl -s -o response.json "https://dev.jobmama.com.au/api/queue/process"
           
-          # 显示响应状态码
+          # 记录状态码和时间戳
           STATUS_CODE=$(curl -s -o /dev/null -w "%{http_code}" "https://your-api-endpoint.com/data")
-          echo "API Response Code: $STATUS_CODE"
-          
-          # 显示响应前100字符（调试用）
-          head -c 100 response.json
-          
-          # 可选：带认证的请求示例
-          # curl -H "Authorization: Bearer ${{ secrets.API_TOKEN }}" ...
-
-      - name: Save response
-        if: always()  # 即使失败也保存日志
-        run: |
-          # 创建带时间戳的日志
           TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
           echo "$TIMESTAMP | Status: $STATUS_CODE" >> api-log.txt
           
-          # 保存完整响应（可选）
-          cp response.json "response-${TIMESTAMP//:/_}.json"
+          # 显示简要响应信息
+          echo "API called at $TIMESTAMP (UTC)"
+          echo "Response code: $STATUS_CODE"
+          echo "Response snippet: $(head -c 100 response.json)"
 
+      # 上传日志（保留30天）
       - name: Upload logs
-        if: always()
         uses: actions/upload-artifact@v3
         with:
           name: api-logs
           path: |
             api-log.txt
-            response-*.json
+            response.json
